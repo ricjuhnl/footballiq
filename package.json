@@ -12,6 +12,7 @@
     "seed": "tsx --require dotenv/config scripts/safe-seed.ts"
   },
   "devDependencies": {
+    "@astryxdesign/cli": "^0.7.17",
     "@next/swc-wasm-nodejs": "16.3.3",
     "@types/node": "22.0.0",
     "@types/react": "19.2.18",
@@ -30,7 +31,10 @@
     "typescript": "5.6.3"
   },
   "dependencies": {
+    "@astryxdesign/core": "^0.7.17",
+    "@astryxdesign/theme-neutral": "^0.7.17",
     "@prisma/client": "6.7.0",
+    "@stylexjs/stylex": "^0.19.2",
     "framer-motion": "12.23.12",
     "lucide-react": "0.446.0",
     "next": "16.3.3",
@@ -45,5 +49,15 @@
   "resolutions": {
     "motion-dom": "12.23.12",
     "motion-utils": "12.23.6"
+  },
+  "allowScripts": {
+    "@prisma/client@6.7.0": true,
+    "@prisma/engines@6.7.0": true,
+    "esbuild@0.28.2": true,
+    "esbuild@0.25.12": true,
+    "unrs-resolver@1.12.2": true,
+    "@astryxdesign/cli": false,
+    "@astryxdesign/core": false,
+    "prisma": false
   }
 }

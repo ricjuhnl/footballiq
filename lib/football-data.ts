@@ -39,6 +39,98 @@ function seasonLabelFrom(start?: string, end?: string): string | null {
   return null;
 }
 
+export interface RecentFixture {
+  fixture: {
+    id: number;
+    date: string;
+    status: { short: string; long: string };
+  };
+  teams: {
+    home: { id: number; name: string; logo: string; winner: boolean | null };
+    away: { id: number; name: string; logo: string; winner: boolean | null };
+  };
+  goals: { home: number | null; away: number | null };
+  source: 'football-data';
+}
+
+export async function getRecentResults(leagueId: number, limit = 12): Promise<RecentFixture[]> {
+  const code = FD_COMPETITION_CODES[leagueId];
+  if (!code) return [];
+
+  const url = `${BASE_URL}/competitions/${code}/matches?status=FINISHED`;
+  const matches = await cachedFetch<RecentFixture[]>(url, () => fetchFinishedMatches(url));
+  return matches.slice(0, limit);
+}
+
+async function fetchFinishedMatches(url: string): Promise<RecentFixture[]> {
+  const apiKey = process.env.FOOTBALL_DATA_KEY;
+  if (!apiKey) {
+    console.warn('FOOTBALL_DATA_KEY is not set');
+    return [];
+  }
+
+  let res: Response;
+  try {
+    res = await fetch(url, { headers: { 'X-Auth-Token': apiKey } });
+  } catch (err: any) {
+    console.warn('football-data.org matches fetch error:', err?.message);
+    return [];
+  }
+
+  if (res.status === 429) {
+    console.warn('football-data.org rate limited (matches), returning empty');
+    return [];
+  }
+
+  if (!res.ok) {
+    console.warn(`football-data.org matches error: ${res.status} ${res.statusText}`);
+    return [];
+  }
+
+  const json = await res.json();
+  const rawMatches: any[] = json?.matches ?? [];
+
+  const normalized: RecentFixture[] = rawMatches
+    .filter((m) => m?.score?.fullTime?.home != null && m?.score?.fullTime?.away != null)
+    .map((m) => {
+      const homeGoals: number = m.score.fullTime.home;
+      const awayGoals: number = m.score.fullTime.away;
+      const homeWinner = homeGoals > awayGoals ? true : homeGoals < awayGoals ? false : null;
+      const awayWinner = awayGoals > homeGoals ? true : awayGoals < homeGoals ? false : null;
+
+      return {
+        fixture: {
+          id: m.id ?? 0,
+          date: m.utcDate ?? '',
+          status: { short: 'FT', long: 'Match Finished' },
+        },
+        teams: {
+          home: {
+            id: m.homeTeam?.id ?? 0,
+            name: m.homeTeam?.shortName ?? m.homeTeam?.name ?? 'Home',
+            logo: m.homeTeam?.crest ?? '',
+            winner: homeWinner,
+          },
+          away: {
+            id: m.awayTeam?.id ?? 0,
+            name: m.awayTeam?.shortName ?? m.awayTeam?.name ?? 'Away',
+            logo: m.awayTeam?.crest ?? '',
+            winner: awayWinner,
+          },
+        },
+        goals: { home: homeGoals, away: awayGoals },
+        source: 'football-data',
+      };
+    });
+
+  // Most recent first
+  normalized.sort(
+    (a, b) => new Date(b.fixture.date).getTime() - new Date(a.fixture.date).getTime()
+  );
+
+  return normalized.slice(0, 20);
+}
+
 export async function getStandings(leagueId: number): Promise<StandingsResult> {
   const code = FD_COMPETITION_CODES[leagueId];
   if (!code) return emptyStandings();

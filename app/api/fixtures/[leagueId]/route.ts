@@ -2,6 +2,7 @@ export const dynamic = "force-dynamic";
 
 import { NextRequest, NextResponse } from 'next/server';
 import { getOdds, getScores, parseEventOdds, buildRecentResults, hashId } from '@/lib/odds-api';
+import { FD_COMPETITION_CODES, getRecentResults } from '@/lib/football-data';
 import { generatePrediction } from '@/lib/predictions';
 import { LEAGUES } from '@/lib/constants';
 
@@ -21,8 +22,16 @@ export async function GET(
     const type = url.searchParams.get('type') ?? 'recent';
 
     // ---- RECENT RESULTS ----
-    // Live completed scores from The Odds API (always current).
+    // Prefer football-data.org finished matches (full season history + team crests,
+    // works even when the last matchday was >3 days ago). Fall back to The Odds API
+    // /scores (3-day window) for competitions not on the football-data free plan (e.g. Europa League).
     if (type === 'recent') {
+      if (FD_COMPETITION_CODES[leagueId]) {
+        const fdFixtures = await getRecentResults(leagueId, 12);
+        if (fdFixtures.length > 0) {
+          return NextResponse.json({ fixtures: fdFixtures });
+        }
+      }
       const scores = await getScores(league.sportKey, 3);
       const fixtures = buildRecentResults(scores);
       return NextResponse.json({ fixtures });

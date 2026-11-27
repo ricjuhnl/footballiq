@@ -1,119 +1,144 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { LEAGUES, LEAGUE_IDS } from '@/lib/constants';
+import { VStack, HStack } from '@astryxdesign/core/Stack';
+import { Heading } from '@astryxdesign/core/Heading';
+import { Text } from '@astryxdesign/core/Text';
+import { Button } from '@astryxdesign/core/Button';
+import { Token } from '@astryxdesign/core/Token';
+import type { ViewId } from './header';
 import StandingsTable from './standings-table';
 import RecentResults from './recent-results';
 import UpcomingPredictions from './upcoming-predictions';
 import BestTips from './best-tips';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Trophy, Calendar, TrendingUp, Sparkles } from 'lucide-react';
 
-const tabs = [
-  { id: 'standings', label: 'Standings', icon: Trophy },
-  { id: 'results', label: 'Results', icon: Calendar },
-  { id: 'predictions', label: 'Predictions', icon: TrendingUp },
-  { id: 'tips', label: 'Tips', icon: Sparkles },
-] as const;
+const VIEW_LABELS: Record<ViewId, string> = {
+  standings: 'Standings',
+  results: 'Recent Results',
+  predictions: 'Upcoming Predictions',
+  tips: 'Best Tips',
+};
 
-type TabId = typeof tabs[number]['id'];
+interface LeagueTabsProps {
+  activeLeague: number;
+  activeView: ViewId;
+  onSelectLeague: (leagueId: number) => void;
+  onSelectView: (view: ViewId) => void;
+}
 
-export default function LeagueTabs() {
-  const [activeLeague, setActiveLeague] = useState<number>(39);
-  const [activeTab, setActiveTab] = useState<TabId>('standings');
-
+export default function LeagueTabs({
+  activeLeague,
+  activeView,
+  onSelectLeague,
+  onSelectView,
+}: LeagueTabsProps) {
+  const scrollerRef = useRef<HTMLElement | null>(null);
   const league = LEAGUES[activeLeague];
+  const isTipsView = activeView === 'tips';
 
-  // Some leagues (e.g. Europa League) have no standings — hide that tab for them.
-  const visibleTabs = tabs.filter((t) => t.id !== 'standings' || league?.hasStandings);
-
-  const selectLeague = (id: number) => {
-    setActiveLeague(id);
-    // If the newly selected league has no standings but we're on that tab,
-    // fall back to Predictions so the content area is never empty.
-    if (!LEAGUES[id]?.hasStandings && activeTab === 'standings') {
-      setActiveTab('predictions');
+  // Modern Web Guidance (tabs): IntersectionObserver fallback for edge-fade masks
+  // when scroll-driven animations (`animation-timeline: scroll()`) are not supported.
+  useEffect(() => {
+    if (isTipsView) return;
+    const scroller = scrollerRef.current;
+    if (!scroller) return;
+    if (typeof CSS !== 'undefined' && CSS.supports('animation-timeline', 'scroll()')) {
+      return;
     }
+
+    const first = scroller.firstElementChild;
+    const last = scroller.lastElementChild;
+    if (!first || !last) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const { target, intersectionRatio } of entries) {
+          scroller.classList.toggle(
+            target === first ? 'more-start' : 'more-end',
+            intersectionRatio < 1,
+          );
+        }
+      },
+      { root: scroller, threshold: 1, rootMargin: '1px' },
+    );
+
+    observer.observe(first);
+    observer.observe(last);
+    return () => observer.disconnect();
+  }, [isTipsView]);
+
+  const handleLeagueClick = (id: number, targetEl?: HTMLElement | null) => {
+    onSelectLeague(id);
+    targetEl?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   };
 
   return (
-    <div className="space-y-6">
-      {/* League selector */}
-      <div className="flex flex-wrap gap-2">
-        {LEAGUE_IDS.map((id) => {
-          const l = LEAGUES[id];
-          if (!l) return null;
-          const isActive = id === activeLeague;
-          return (
-            <button
-              key={id}
-              onClick={() => selectLeague(id)}
-              className={`relative flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium transition-all duration-200 ${
-                isActive
-                  ? 'bg-primary/10 text-primary shadow-md shadow-primary/5'
-                  : 'bg-secondary/50 text-muted-foreground hover:bg-secondary hover:text-foreground'
-              }`}
-            >
-              <span className="text-lg">{l.flag}</span>
-              <span className="hidden sm:inline">{l.name}</span>
-              <span className="sm:hidden">{l.country?.slice(0, 3)?.toUpperCase?.() ?? ''}</span>
-              {isActive && (
-                <motion.div
-                  layoutId="league-indicator"
-                  className="absolute inset-0 rounded-xl border border-primary/30"
-                  transition={{ type: 'spring', bounce: 0.2, duration: 0.5 }}
-                />
+    <VStack id={activeView} gap={5}>
+      {/* Single-row horizontally scrollable competition selector (hidden on cross-league Best Tips view) */}
+      {!isTipsView && (
+        <VStack gap={2}>
+          <HStack justify="between" align="center" wrap="wrap" gap={2}>
+            <HStack gap={2} align="center">
+              <Text aria-hidden="true" size="xl">
+                {league?.flag}
+              </Text>
+              <Heading level={2}>
+                {`${league?.name ?? 'Competition'} — ${VIEW_LABELS[activeView]}`}
+              </Heading>
+            </HStack>
+            <HStack gap={2} align="center">
+              <Text type="supporting" color="secondary">
+                {league?.country}
+              </Text>
+              {!league?.hasStandings && (
+                <Token label="Predictions & Results only" color="gray" size="sm" />
               )}
-            </button>
-          );
-        })}
-      </div>
+            </HStack>
+          </HStack>
 
-      {/* Content tabs */}
-      <div className="flex gap-1 rounded-xl bg-secondary/30 p-1">
-        {visibleTabs.map((tab) => {
-          const Icon = tab.icon;
-          const isActive = tab.id === activeTab;
-          return (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              className={`relative flex flex-1 items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium transition-all duration-200 ${
-                isActive
-                  ? 'text-primary'
-                  : 'text-muted-foreground hover:text-foreground'
-              }`}
-            >
-              <Icon className="h-4 w-4" />
-              {tab.label}
-              {isActive && (
-                <motion.div
-                  layoutId="tab-bg"
-                  className="absolute inset-0 rounded-lg bg-card shadow-md"
-                  style={{ zIndex: -1 }}
-                  transition={{ type: 'spring', bounce: 0.2, duration: 0.4 }}
+          <HStack
+            ref={scrollerRef}
+            role="group"
+            aria-label="Select competition"
+            className="fiq-tab-scroller"
+            paddingBlockEnd={1}
+          >
+            {LEAGUE_IDS.map((id) => {
+              const l = LEAGUES[id];
+              if (!l) return null;
+              const isActive = id === activeLeague;
+              return (
+                <Button
+                  key={id}
+                  label={l.name}
+                  variant={isActive ? 'primary' : 'secondary'}
+                  size="sm"
+                  icon={<Text aria-hidden="true">{l.flag}</Text>}
+                  aria-pressed={isActive}
+                  className="fiq-league-btn"
+                  onClick={(e) => handleLeagueClick(id, e.currentTarget)}
                 />
-              )}
-            </button>
-          );
-        })}
-      </div>
+              );
+            })}
+          </HStack>
+        </VStack>
+      )}
 
-      {/* Tab content */}
-      <AnimatePresence mode="wait">
-        <motion.div
-          key={`${activeLeague}-${activeTab}`}
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -10 }}
-          transition={{ duration: 0.25 }}
-        >
-          {activeTab === 'standings' && <StandingsTable leagueId={activeLeague} />}
-          {activeTab === 'results' && <RecentResults leagueId={activeLeague} />}
-          {activeTab === 'predictions' && <UpcomingPredictions leagueId={activeLeague} />}
-          {activeTab === 'tips' && <BestTips />}
-        </motion.div>
-      </AnimatePresence>
-    </div>
+      {/* Active view content */}
+      <VStack key={`${activeLeague}-${activeView}`} className="fiq-fade-in">
+        {activeView === 'standings' && (
+          <StandingsTable
+            leagueId={activeLeague}
+            leagueName={league?.name ?? 'League'}
+            hasStandings={league?.hasStandings ?? true}
+            onSelectView={onSelectView}
+          />
+        )}
+        {activeView === 'results' && <RecentResults leagueId={activeLeague} />}
+        {activeView === 'predictions' && <UpcomingPredictions leagueId={activeLeague} />}
+        {activeView === 'tips' && <BestTips />}
+      </VStack>
+    </VStack>
   );
 }

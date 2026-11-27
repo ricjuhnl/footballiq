@@ -1,10 +1,20 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { CardSkeleton } from './loading-skeleton';
-import { AlertCircle, Sparkles, CalendarDays } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { CalendarDays, Sparkles } from 'lucide-react';
+import { VStack, HStack } from '@astryxdesign/core/Stack';
+import { Grid } from '@astryxdesign/core/Grid';
+import { Card } from '@astryxdesign/core/Card';
+import { Banner } from '@astryxdesign/core/Banner';
+import { EmptyState } from '@astryxdesign/core/EmptyState';
+import { Badge } from '@astryxdesign/core/Badge';
+import { Token } from '@astryxdesign/core/Token';
+import { Divider } from '@astryxdesign/core/Divider';
+import { Heading } from '@astryxdesign/core/Heading';
+import { Text } from '@astryxdesign/core/Text';
+import { Icon } from '@astryxdesign/core/Icon';
 import { SafeDate, SafeTime } from '@/components/safe-format';
+import { CardSkeleton } from './loading-skeleton';
 
 interface TipSelection {
   id: string;
@@ -28,11 +38,11 @@ interface Tip {
   selections: TipSelection[];
 }
 
-const MARKET_STYLES: Record<TipSelection['marketCode'], string> = {
-  home: 'bg-green-500/10 text-green-400 border-green-500/20',
-  draw: 'bg-yellow-500/10 text-yellow-400 border-yellow-500/20',
-  away: 'bg-red-500/10 text-red-400 border-red-500/20',
-  over25: 'bg-blue-500/10 text-blue-400 border-blue-500/20',
+const MARKET_TOKEN_COLOR: Record<TipSelection['marketCode'], 'green' | 'yellow' | 'red' | 'blue'> = {
+  home: 'green',
+  draw: 'yellow',
+  away: 'red',
+  over25: 'blue',
 };
 
 export default function BestTips() {
@@ -63,144 +73,158 @@ export default function BestTips() {
         }
       });
 
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   if (loading) return <CardSkeleton count={3} />;
+
   if (error) {
     return (
-      <div className="flex items-center gap-2 rounded-xl bg-destructive/10 p-4 text-destructive">
-        <AlertCircle className="h-5 w-5" />
-        <span>{error}</span>
-      </div>
+      <Banner
+        status="error"
+        title="Unable to load best tips"
+        description={error}
+      />
     );
   }
 
   const pickCount = tips.reduce((acc, t) => acc + t.selections.length, 0);
+  const minPct = filters?.minPct ?? 58;
+  const minOdds = filters?.minOdds?.toFixed?.(2) ?? '1.40';
 
   return (
-    <div id="tips" className="space-y-5">
+    <VStack id="tips" gap={5}>
       {/* Section header */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
-            <Sparkles className="h-5 w-5" />
-          </div>
-          <div>
-            <h2 className="font-display text-xl font-bold tracking-tight">Best Tips</h2>
-            <p className="text-xs text-muted-foreground">
-              Top upcoming picks across all 8 competitions, split into separate tips of max 2-3 selections
-            </p>
-          </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-2 text-[11px] font-medium">
-          <span className="rounded-full border border-primary/20 bg-primary/10 px-2.5 py-1 text-primary">
-            Probability &gt; {filters?.minPct ?? 58}%
-          </span>
-          <span className="rounded-full border border-primary/20 bg-primary/10 px-2.5 py-1 text-primary">
-            Odds &gt; {filters?.minOdds?.toFixed?.(2) ?? '1.40'}
-          </span>
-        </div>
-      </div>
+      <HStack justify="between" align="center" wrap="wrap" gap={3}>
+        <HStack gap={2} align="center">
+          <Icon icon={Sparkles} size="md" color="accent" />
+          <VStack gap={0.5}>
+            <Heading level={2}>Best Tips</Heading>
+            <Text type="supporting" color="secondary">
+              Top upcoming picks across all 8 competitions, grouped into tips of max 2–3 selections
+            </Text>
+          </VStack>
+        </HStack>
+
+        <HStack gap={2} wrap="wrap">
+          <Token label={`Probability > ${minPct}%`} color="green" size="sm" />
+          <Token label={`Odds > ${minOdds}`} color="teal" size="sm" />
+        </HStack>
+      </HStack>
 
       {!tips.length ? (
-        <div className="flex flex-col items-center gap-2 rounded-xl border border-border/50 bg-card px-6 py-14 text-center">
-          <Sparkles className="h-6 w-6 text-muted-foreground/40" />
-          <p className="text-sm text-muted-foreground">No tips available right now.</p>
-          <p className="max-w-md text-xs text-muted-foreground/70">
-            No upcoming match currently clears the &gt;{filters?.minPct ?? 58}% probability and
-            &gt;{filters?.minOdds?.toFixed?.(2) ?? '1.40'} odds bar. Check back when new odds are published.
-          </p>
-        </div>
+        <EmptyState
+          title="No tips available right now"
+          description={`No upcoming match currently clears the >${minPct}% probability and >${minOdds} odds threshold. Check back when new odds are published.`}
+          icon={<Icon icon={Sparkles} size="lg" color="secondary" />}
+        />
       ) : (
-        <div className="grid gap-4 md:grid-cols-2">
-          {tips.map((tip, idx) => {
-            const selections = tip.selections;
-            return (
-              <motion.div
-                key={tip.id}
-                initial={{ opacity: 0, y: 15 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: idx * 0.07 }}
-                className="flex flex-col overflow-hidden rounded-xl border border-border/50 bg-card transition-all hover:border-primary/30 hover:shadow-lg hover:shadow-primary/5"
-              >
-                {/* Card header */}
-                <div className="flex items-center justify-between border-b border-border/30 bg-secondary/20 px-4 py-2.5">
-                  <div className="flex items-center gap-2">
-                    <span className="font-display text-sm font-bold">Tip {idx + 1}</span>
-                    <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-semibold text-primary">
-                      {tip.label}
-                    </span>
-                  </div>
-                  <div className="text-right">
-                    <p className="text-[9px] uppercase tracking-wider text-muted-foreground">Total odds</p>
-                    <p className="font-mono text-sm font-bold text-primary">
-                      {tip.combinedOdds.toFixed(2)}
-                    </p>
-                  </div>
-                </div>
+        <Grid gap={4} columns={{ minWidth: 340, max: 2, repeat: 'fit' }}>
+          {tips.map((tip, idx) => (
+            <VStack
+              key={tip.id}
+              as="article"
+              className={idx >= 4 ? 'fiq-card fiq-deferred-card' : 'fiq-card'}
+            >
+              <Card>
+                <VStack gap={3}>
+                  {/* Card header */}
+                  <HStack justify="between" align="center" gap={2}>
+                    <HStack gap={2} align="center">
+                      <Heading level={3}>{`Tip ${idx + 1}`}</Heading>
+                      <Badge variant="info" label={tip.label} />
+                    </HStack>
+                    <VStack align="end" gap={0}>
+                      <Text type="supporting" color="secondary">
+                        Total odds
+                      </Text>
+                      <Text hasTabularNumbers size="lg" weight="bold" color="accent">
+                        {tip.combinedOdds.toFixed(2)}
+                      </Text>
+                    </VStack>
+                  </HStack>
 
-                {/* Selections */}
-                <div className="flex-1 space-y-3 px-4 py-3">
-                  {selections.map((sel) => (
-                    <div
-                      key={sel.id}
-                      className="flex items-center justify-between gap-3 border-b border-border/20 pb-3 last:border-0 last:pb-0"
-                    >
-                      <div className="min-w-0 flex-1 space-y-1">
-                        <p className="truncate text-sm font-medium">
-                          {sel.homeTeam}
-                          <span className="mx-1 text-[10px] text-muted-foreground/60">vs</span>
-                          {sel.awayTeam}
-                        </p>
-                        <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[10px] text-muted-foreground">
-                          <span className="flex items-center gap-1">
-                            <span>{sel.leagueFlag}</span>
-                            {sel.leagueName}
-                          </span>
-                          <span className="flex items-center gap-0.5">
-                            <CalendarDays className="h-2.5 w-2.5" />
-                            <SafeDate date={sel.kickoff} options={{ timeZone: 'Europe/Amsterdam', month: 'short', day: 'numeric' }} />
-                            <SafeTime date={sel.kickoff} options={{ timeZone: 'Europe/Amsterdam', hour: '2-digit', minute: '2-digit', hour12: false }} />
-                          </span>
-                          <span className={`rounded-full border px-1.5 py-px font-semibold ${MARKET_STYLES[sel.marketCode] ?? MARKET_STYLES.home}`}>
-                            {sel.market}
-                          </span>
-                        </div>
-                      </div>
-                      <div className="flex-shrink-0 text-right">
-                        <p className="font-mono text-sm font-bold">
-                          {Math.round(sel.probability)}%
-                        </p>
-                        <p className="font-mono text-[10px] text-muted-foreground">
-                          @{sel.odds.toFixed(2)}
-                        </p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
+                  <Divider />
 
-                {/* Footer */}
-                <div className="flex items-center justify-between border-t border-border/30 bg-secondary/10 px-4 py-2">
-                  <span className="text-[10px] text-muted-foreground">
-                    Est. combined probability
-                  </span>
-                  <span className="font-mono text-xs font-bold text-primary">
-                    {Math.round(tip.combinedPct)}%
-                  </span>
-                </div>
-              </motion.div>
-            );
-          })}
-        </div>
+                  {/* Selections */}
+                  <VStack gap={3}>
+                    {tip.selections.map((sel, selIdx) => (
+                      <VStack key={sel.id} gap={3}>
+                        {selIdx > 0 && <Divider />}
+                        <HStack justify="between" align="start" gap={3}>
+                          <VStack gap={1.5} width="100%">
+                            <Text weight="semibold" maxLines={1}>
+                              {`${sel.homeTeam} vs ${sel.awayTeam}`}
+                            </Text>
+                            <HStack gap={2} wrap="wrap" align="center">
+                              <Text type="supporting" color="secondary">
+                                <Text aria-hidden="true">{sel.leagueFlag} </Text>
+                                {sel.leagueName}
+                              </Text>
+                              <HStack gap={1} align="center">
+                                <Icon icon={CalendarDays} size="xsm" color="secondary" />
+                                <Text type="supporting" color="secondary">
+                                  <SafeDate
+                                    date={sel.kickoff}
+                                    options={{ timeZone: 'Europe/Amsterdam', month: 'short', day: 'numeric' }}
+                                  />{' '}
+                                  <SafeTime
+                                    date={sel.kickoff}
+                                    options={{
+                                      timeZone: 'Europe/Amsterdam',
+                                      hour: '2-digit',
+                                      minute: '2-digit',
+                                      hour12: false,
+                                    }}
+                                  />
+                                </Text>
+                              </HStack>
+                              <Token
+                                label={sel.market}
+                                color={MARKET_TOKEN_COLOR[sel.marketCode] ?? 'green'}
+                                size="sm"
+                              />
+                            </HStack>
+                          </VStack>
+
+                          <VStack align="end" gap={0}>
+                            <Text hasTabularNumbers weight="bold">
+                              {Math.round(sel.probability)}%
+                            </Text>
+                            <Text hasTabularNumbers type="supporting" color="secondary">
+                              @{sel.odds.toFixed(2)}
+                            </Text>
+                          </VStack>
+                        </HStack>
+                      </VStack>
+                    ))}
+                  </VStack>
+
+                  <Divider />
+
+                  {/* Footer */}
+                  <HStack justify="between" align="center">
+                    <Text type="supporting" color="secondary">
+                      Est. combined probability
+                    </Text>
+                    <Text hasTabularNumbers weight="bold" color="accent">
+                      {Math.round(tip.combinedPct)}%
+                    </Text>
+                  </HStack>
+                </VStack>
+              </Card>
+            </VStack>
+          ))}
+        </Grid>
       )}
 
       {pickCount > 0 && (
-        <p className="text-center text-[10px] text-muted-foreground/60">
-          {pickCount} selection{pickCount !== 1 ? 's' : ''} across {tips.length} tip{tips.length !== 1 ? 's' : ''} ·
-          selections meet FootballIQ probability &gt;{filters?.minPct ?? 58}% with odds &gt;{filters?.minOdds?.toFixed?.(2) ?? '1.40'}
-        </p>
+        <Text type="supporting" color="secondary" justify="center" display="block">
+          {`${pickCount} selection${pickCount !== 1 ? 's' : ''} across ${tips.length} tip${tips.length !== 1 ? 's' : ''} · FootballIQ thresholds: probability >${minPct}%, odds >${minOdds}`}
+        </Text>
       )}
-    </div>
+    </VStack>
   );
 }

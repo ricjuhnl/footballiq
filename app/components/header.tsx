@@ -1,37 +1,92 @@
 'use client';
 
-import { Brain, Trophy, TrendingUp } from 'lucide-react';
-import Link from 'next/link';
+import { TopNav, TopNavHeading, TopNavItem } from '@astryxdesign/core/TopNav';
+import { IconButton } from '@astryxdesign/core/IconButton';
+import { Icon } from '@astryxdesign/core/Icon';
+import { Brain, Calendar, Moon, Sparkles, Sun, TrendingUp, Trophy } from 'lucide-react';
+import { ClientOnly } from '@/components/client-only';
+import { useColorScheme } from '@/app/providers';
 
-export default function Header() {
+export type ViewId = 'standings' | 'results' | 'predictions' | 'tips';
+
+interface HeaderProps {
+  activeView: ViewId;
+  onSelectView: (view: ViewId) => void;
+}
+
+function ColorSchemeToggle() {
+  const { stored, resolved, toggle } = useColorScheme();
+  const isDark = resolved === 'dark';
+  const nextLabel = isDark ? 'Switch to light theme' : 'Switch to dark theme';
+  const modeNote = stored ? `Pinned to ${stored}` : 'Following system';
+
   return (
-    <header className="sticky top-0 z-50 border-b border-border/50 bg-background/80 backdrop-blur-xl">
-      <div className="mx-auto flex h-16 max-w-[1200px] items-center justify-between px-4">
-        <Link href="/" className="flex items-center gap-2 group">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary transition-colors group-hover:bg-primary/20">
-            <Brain className="h-5 w-5" />
-          </div>
-          <span className="font-display text-xl font-bold tracking-tight">
-            Football<span className="text-primary">IQ</span>
-          </span>
-        </Link>
-        <nav className="flex items-center gap-1">
-          <Link
-            href="/"
-            className="flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
-          >
-            <Trophy className="h-4 w-4" />
-            Leagues
-          </Link>
-          <Link
-            href="/#predictions"
-            className="flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
-          >
-            <TrendingUp className="h-4 w-4" />
-            Predictions
-          </Link>
-        </nav>
-      </div>
-    </header>
+    <IconButton
+      label={nextLabel}
+      tooltip={`${modeNote} · ${nextLabel}`}
+      variant="ghost"
+      size="sm"
+      icon={<Icon icon={isDark ? Sun : Moon} size="sm" />}
+      onClick={toggle}
+    />
+  );
+}
+
+const NAV_ITEMS: ReadonlyArray<{
+  id: ViewId;
+  label: string;
+  href: string;
+  icon: typeof Trophy;
+}> = [
+  { id: 'standings', label: 'Standings', href: '/#standings', icon: Trophy },
+  { id: 'results', label: 'Results', href: '/#results', icon: Calendar },
+  { id: 'predictions', label: 'Predictions', href: '/#predictions', icon: TrendingUp },
+  { id: 'tips', label: 'Best Tips', href: '/#tips', icon: Sparkles },
+];
+
+export default function Header({ activeView, onSelectView }: HeaderProps) {
+  return (
+    <TopNav
+      label="Primary"
+      heading={
+        <TopNavHeading
+          heading="FootballIQ"
+          headingHref="/"
+          logo={<Icon icon={Brain} size="lg" color="accent" />}
+        />
+      }
+      startContent={
+        <>
+          {NAV_ITEMS.map((item) => (
+            <TopNavItem
+              key={item.id}
+              label={item.label}
+              href={item.href}
+              icon={<Icon icon={item.icon} size="sm" />}
+              isSelected={activeView === item.id}
+              onClick={(e: React.MouseEvent) => {
+                e.preventDefault();
+                onSelectView(item.id);
+              }}
+            />
+          ))}
+        </>
+      }
+      endContent={
+        <ClientOnly
+          fallback={
+            <IconButton
+              label="Toggle color scheme"
+              variant="ghost"
+              size="sm"
+              icon={<Icon icon={Moon} size="sm" />}
+              isDisabled
+            />
+          }
+        >
+          <ColorSchemeToggle />
+        </ClientOnly>
+      }
+    />
   );
 }

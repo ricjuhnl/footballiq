@@ -1,38 +1,64 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { TableSkeleton } from './loading-skeleton';
-import { AlertCircle } from 'lucide-react';
+import { useEffect, useId, useState } from 'react';
 import Image from 'next/image';
-import { motion } from 'framer-motion';
-import { Info } from 'lucide-react';
+import { Trophy } from 'lucide-react';
+import { VStack, HStack } from '@astryxdesign/core/Stack';
+import { Banner } from '@astryxdesign/core/Banner';
+import { Button } from '@astryxdesign/core/Button';
+import { EmptyState } from '@astryxdesign/core/EmptyState';
+import { Badge } from '@astryxdesign/core/Badge';
+import { StatusDot } from '@astryxdesign/core/StatusDot';
+import { Text } from '@astryxdesign/core/Text';
+import { Icon } from '@astryxdesign/core/Icon';
+import type { ViewId } from './header';
+import { TableSkeleton } from './loading-skeleton';
 
 interface StandingsEntry {
   rank: number;
   team: { id: number; name: string; logo: string };
   points: number;
   goalsDiff: number;
-  all: { played: number; win: number; draw: number; lose: number; goals: { for: number; against: number } };
+  all: {
+    played: number;
+    win: number;
+    draw: number;
+    lose: number;
+    goals: { for: number; against: number };
+  };
   form: string | null;
   description: string | null;
 }
 
-export default function StandingsTable({ leagueId }: { leagueId: number }) {
+interface StandingsTableProps {
+  leagueId: number;
+  leagueName?: string;
+  hasStandings?: boolean;
+  onSelectView?: (view: ViewId) => void;
+}
+
+export default function StandingsTable({
+  leagueId,
+  leagueName = 'League',
+  hasStandings = true,
+  onSelectView,
+}: StandingsTableProps) {
+  const captionId = useId();
   const [standings, setStandings] = useState<StandingsEntry[]>([]);
   const [seasonLabel, setSeasonLabel] = useState<string | null>(null);
   const [currentMatchday, setCurrentMatchday] = useState<number | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(hasStandings);
   const [error, setError] = useState<string | null>(null);
   const [prevLeagueId, setPrevLeagueId] = useState(leagueId);
+
   if (prevLeagueId !== leagueId) {
-    // Reset for the new league during render (react.dev "adjust state when props change"),
-    // so the effect body stays free of synchronous setState.
     setPrevLeagueId(leagueId);
-    setLoading(true);
+    setLoading(hasStandings);
     setError(null);
   }
 
   useEffect(() => {
+    if (!hasStandings) return;
     let cancelled = false;
 
     fetch(`/api/league/${leagueId}`)
@@ -55,128 +81,226 @@ export default function StandingsTable({ leagueId }: { leagueId: number }) {
         }
       });
 
-    return () => { cancelled = true; };
-  }, [leagueId]);
+    return () => {
+      cancelled = true;
+    };
+  }, [leagueId, hasStandings]);
 
-  if (loading) return <TableSkeleton rows={10} />;
-  if (error) {
+  if (!hasStandings) {
     return (
-      <div className="flex items-center gap-2 rounded-xl bg-destructive/10 p-4 text-destructive">
-        <AlertCircle className="h-5 w-5" />
-        <span>{error}</span>
-      </div>
+      <EmptyState
+        title={`${leagueName} standings unavailable`}
+        description={`${leagueName} standings are not included on the free football-data.org tier. Recent results and upcoming match predictions are still available.`}
+        icon={<Icon icon={Trophy} size="lg" color="secondary" />}
+        actions={
+          onSelectView ? (
+            <>
+              <Button
+                label="View Results"
+                variant="primary"
+                onClick={() => onSelectView('results')}
+              />
+              <Button
+                label="View Predictions"
+                variant="secondary"
+                onClick={() => onSelectView('predictions')}
+              />
+            </>
+          ) : undefined
+        }
+      />
     );
   }
 
-  return (
-    <div className="space-y-3">
-      {seasonLabel && (
-        <div className="flex items-start gap-2 rounded-xl border border-border/40 bg-secondary/20 px-4 py-2.5 text-xs text-muted-foreground">
-          <Info className="h-3.5 w-3.5 mt-0.5 flex-shrink-0 text-primary" />
-          <span>
-            Live <span className="font-semibold text-foreground">{seasonLabel}</span> season standings
-            {currentMatchday ? <> &mdash; through matchday <span className="font-semibold text-foreground">{currentMatchday}</span></> : null}.
-          </span>
-        </div>
-      )}
-      <div className="overflow-x-auto rounded-xl border border-border/50 bg-card">
-      <table className="w-full text-sm">
-        <thead>
-          <tr className="border-b border-border/50 bg-secondary/30">
-            <th className="px-3 py-3 text-left text-xs font-semibold text-muted-foreground">#</th>
-            <th className="px-3 py-3 text-left text-xs font-semibold text-muted-foreground">Team</th>
-            <th className="px-3 py-3 text-center text-xs font-semibold text-muted-foreground">P</th>
-            <th className="px-3 py-3 text-center text-xs font-semibold text-muted-foreground">W</th>
-            <th className="px-3 py-3 text-center text-xs font-semibold text-muted-foreground">D</th>
-            <th className="px-3 py-3 text-center text-xs font-semibold text-muted-foreground">L</th>
-            <th className="hidden px-3 py-3 text-center text-xs font-semibold text-muted-foreground sm:table-cell">GF</th>
-            <th className="hidden px-3 py-3 text-center text-xs font-semibold text-muted-foreground sm:table-cell">GA</th>
-            <th className="px-3 py-3 text-center text-xs font-semibold text-muted-foreground">GD</th>
-            <th className="px-3 py-3 text-center text-xs font-semibold text-muted-foreground">Pts</th>
-            <th className="hidden px-3 py-3 text-center text-xs font-semibold text-muted-foreground md:table-cell">Form</th>
-          </tr>
-        </thead>
-        <tbody>
-          {(standings ?? []).map((entry: StandingsEntry, idx: number) => {
-            const rank = entry?.rank ?? idx + 1;
-            const isCL = rank <= 4;
-            const isRelegation = rank >= (standings?.length ?? 20) - 2;
+  if (loading) return <TableSkeleton rows={10} />;
 
-            return (
-              <motion.tr
-                key={`${entry?.rank ?? idx}-${entry?.team?.name ?? idx}`}
-                initial={{ opacity: 0, x: -10 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: idx * 0.02 }}
-                className={`border-b border-border/30 transition-colors hover:bg-secondary/30 ${
-                  isCL ? 'border-l-2 border-l-primary' : ''
-                } ${isRelegation ? 'border-l-2 border-l-destructive' : ''}`}
-              >
-                <td className="px-3 py-2.5 font-mono text-xs text-muted-foreground">{rank}</td>
-                <td className="px-3 py-2.5">
-                  <div className="flex items-center gap-2">
-                    {entry?.team?.logo && (
-                      <div className="relative h-6 w-6 flex-shrink-0">
+  if (error) {
+    return (
+      <Banner
+        status="error"
+        title="Unable to load standings"
+        description={error}
+      />
+    );
+  }
+
+  if (!standings.length) {
+    return (
+      <EmptyState
+        title="No standings available"
+        description="League table data for this competition is not currently available."
+        icon={<Icon icon={Trophy} size="lg" color="secondary" />}
+      />
+    );
+  }
+
+  const totalTeams = standings.length;
+
+  return (
+    <VStack gap={3}>
+      {seasonLabel && (
+        <Banner
+          status="info"
+          title={`Live ${seasonLabel} season standings`}
+          description={
+            currentMatchday
+              ? `Updated through matchday ${currentMatchday}.`
+              : 'Live competition table.'
+          }
+        />
+      )}
+
+      {/* Modern Web Guidance (responsive-table):
+          Keyboard-scrollable region (tabIndex=0, role=region, aria-labelledby) with
+          sticky thead, sticky row header <th scope="row">, and @container stacked card fallback. */}
+      <VStack
+        tabIndex={0}
+        role="region"
+        aria-labelledby={captionId}
+        className="fiq-table-wrapper"
+      >
+        <table className="fiq-standings-table">
+          <caption id={captionId} className="visually-hidden">
+            {leagueName} {seasonLabel ? `${seasonLabel} ` : ''}standings table
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col" className="fiq-col-start">Team</th>
+              <th scope="col">#</th>
+              <th scope="col">P</th>
+              <th scope="col">W</th>
+              <th scope="col">D</th>
+              <th scope="col">L</th>
+              <th scope="col">GF</th>
+              <th scope="col">GA</th>
+              <th scope="col">GD</th>
+              <th scope="col">Pts</th>
+              <th scope="col">Form</th>
+            </tr>
+          </thead>
+          <tbody>
+            {standings.map((entry, idx) => {
+              const rank = entry?.rank ?? idx + 1;
+              const isCL = rank <= 4;
+              const isRelegation = totalTeams >= 8 && rank >= totalTeams - 2;
+              const zone = isCL ? 'cl' : isRelegation ? 'relegation' : undefined;
+              const gd = entry?.goalsDiff ?? 0;
+
+              return (
+                <tr
+                  key={`${entry?.rank ?? idx}-${entry?.team?.name ?? idx}`}
+                  data-zone={zone}
+                >
+                  <th scope="row">
+                    <HStack gap={2} align="center">
+                      {entry?.team?.logo && (
                         <Image
                           src={entry.team.logo}
-                          alt={entry?.team?.name ?? 'Team'}
-                          fill
-                          className="object-contain"
-                          sizes="24px"
+                          alt=""
+                          width={24}
+                          height={24}
+                          className="h-6 w-6 flex-shrink-0 object-contain"
                         />
-                      </div>
-                    )}
-                    <span className="font-medium text-sm truncate max-w-[160px] sm:max-w-none">
-                      {entry?.team?.name ?? 'Unknown'}
-                    </span>
-                  </div>
-                </td>
-                <td className="px-3 py-2.5 text-center font-mono text-xs">{entry?.all?.played ?? 0}</td>
-                <td className="px-3 py-2.5 text-center font-mono text-xs text-green-400">{entry?.all?.win ?? 0}</td>
-                <td className="px-3 py-2.5 text-center font-mono text-xs text-yellow-400">{entry?.all?.draw ?? 0}</td>
-                <td className="px-3 py-2.5 text-center font-mono text-xs text-red-400">{entry?.all?.lose ?? 0}</td>
-                <td className="hidden px-3 py-2.5 text-center font-mono text-xs sm:table-cell">{entry?.all?.goals?.for ?? 0}</td>
-                <td className="hidden px-3 py-2.5 text-center font-mono text-xs sm:table-cell">{entry?.all?.goals?.against ?? 0}</td>
-                <td className={`px-3 py-2.5 text-center font-mono text-xs ${
-                  (entry?.goalsDiff ?? 0) > 0 ? 'text-green-400' : (entry?.goalsDiff ?? 0) < 0 ? 'text-red-400' : 'text-muted-foreground'
-                }`}>
-                  {(entry?.goalsDiff ?? 0) > 0 ? '+' : ''}{entry?.goalsDiff ?? 0}
-                </td>
-                <td className="px-3 py-2.5 text-center font-mono text-sm font-bold text-primary">{entry?.points ?? 0}</td>
-                <td className="hidden px-3 py-2.5 md:table-cell">
-                  <div className="flex gap-0.5 justify-center">
-                    {(entry?.form ?? '').split('').map((r: string, fi: number) => (
-                      <span
-                        key={fi}
-                        className={`flex h-5 w-5 items-center justify-center rounded text-[10px] font-bold ${
-                          r === 'W' ? 'bg-green-500/20 text-green-400' :
-                          r === 'D' ? 'bg-yellow-500/20 text-yellow-400' :
-                          r === 'L' ? 'bg-red-500/20 text-red-400' : 'bg-secondary text-muted-foreground'
-                        }`}
-                      >
-                        {r}
-                      </span>
-                    ))}
-                  </div>
-                </td>
-              </motion.tr>
-            );
-          })}
-        </tbody>
-      </table>
+                      )}
+                      <Text weight="medium" maxLines={1}>
+                        {entry?.team?.name ?? 'Unknown'}
+                      </Text>
+                    </HStack>
+                  </th>
+                  <td data-col="rank" className="text-center">
+                    <Text hasTabularNumbers type="supporting" color="secondary">
+                      {rank}
+                    </Text>
+                  </td>
+                  <td data-col="played" className="text-center">
+                    <Text hasTabularNumbers type="supporting">
+                      {entry?.all?.played ?? 0}
+                    </Text>
+                  </td>
+                  <td data-col="win" className="text-center">
+                    <Text hasTabularNumbers type="supporting" color="accent">
+                      {entry?.all?.win ?? 0}
+                    </Text>
+                  </td>
+                  <td data-col="draw" className="text-center">
+                    <Text hasTabularNumbers type="supporting" color="secondary">
+                      {entry?.all?.draw ?? 0}
+                    </Text>
+                  </td>
+                  <td data-col="lose" className="text-center">
+                    <Text hasTabularNumbers type="supporting" color="secondary">
+                      {entry?.all?.lose ?? 0}
+                    </Text>
+                  </td>
+                  <td data-col="gf" className="text-center">
+                    <Text hasTabularNumbers type="supporting">
+                      {entry?.all?.goals?.for ?? 0}
+                    </Text>
+                  </td>
+                  <td data-col="ga" className="text-center">
+                    <Text hasTabularNumbers type="supporting">
+                      {entry?.all?.goals?.against ?? 0}
+                    </Text>
+                  </td>
+                  <td data-col="gd" className="text-center">
+                    <Text
+                      hasTabularNumbers
+                      type="supporting"
+                      weight={gd !== 0 ? 'medium' : 'normal'}
+                      color={gd > 0 ? 'accent' : 'secondary'}
+                    >
+                      {gd > 0 ? `+${gd}` : gd}
+                    </Text>
+                  </td>
+                  <td data-col="pts" className="text-center">
+                    <Text hasTabularNumbers weight="bold" color="accent">
+                      {entry?.points ?? 0}
+                    </Text>
+                  </td>
+                  <td data-col="form">
+                    <HStack gap={0.5} justify="center" align="center">
+                      {(entry?.form ?? '')
+                        .split('')
+                        .filter(Boolean)
+                        .map((r, fi) => (
+                          <Badge
+                            key={fi}
+                            variant={
+                              r === 'W'
+                                ? 'success'
+                                : r === 'D'
+                                  ? 'warning'
+                                  : r === 'L'
+                                    ? 'error'
+                                    : 'neutral'
+                            }
+                            label={r}
+                          />
+                        ))}
+                    </HStack>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </VStack>
 
-      {/* Legend */}
-      <div className="flex flex-wrap gap-4 px-4 py-3 text-xs text-muted-foreground border-t border-border/30">
-        <div className="flex items-center gap-1.5">
-          <div className="h-3 w-1 rounded-full bg-primary" />
-          Champions League
-        </div>
-        <div className="flex items-center gap-1.5">
-          <div className="h-3 w-1 rounded-full bg-destructive" />
-          Relegation
-        </div>
-      </div>
-      </div>
-    </div>
+      {/* Qualification / Relegation Legend */}
+      <HStack gap={4} wrap="wrap" align="center" paddingInline={1}>
+        <HStack gap={1.5} align="center">
+          <StatusDot variant="accent" label="Champions League qualification zone" />
+          <Text type="supporting" color="secondary">
+            Champions League (Top 4)
+          </Text>
+        </HStack>
+        <HStack gap={1.5} align="center">
+          <StatusDot variant="error" label="Relegation zone" />
+          <Text type="supporting" color="secondary">
+            Relegation (Bottom 3)
+          </Text>
+        </HStack>
+      </HStack>
+    </VStack>
   );
 }

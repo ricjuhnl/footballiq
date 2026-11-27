@@ -1,40 +1,66 @@
+@layer reset, base, astryx-base, astryx-theme, components, utilities;
+
+@import '@astryxdesign/core/reset.css';
+@import '@astryxdesign/core/astryx.css';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
+@property --fade-start {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --fade-end {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
 @layer base {
   :root {
-    --background: 228 14% 7%;
-    --foreground: 0 0% 95%;
+    /* Modern Web Guidance (dark-mode & dark-mode-toggle):
+       Keep root default as `light dark` so CSS follows OS preference even without JS,
+       then mirror `<meta name="color-scheme">` overrides back into CSS. */
+    color-scheme: light dark;
 
-    --card: 230 14% 11%;
-    --card-foreground: 0 0% 95%;
+    --fiq-accent-light: #047857;
+    --fiq-accent-dark: #34d399;
+    --fiq-scrollbar-thumb-light: #5c6b7f;
+    --fiq-scrollbar-thumb-dark: #8c9bb0;
+    --fiq-scrollbar-track-light: #eef1f5;
+    --fiq-scrollbar-track-dark: #151c26;
 
-    --popover: 230 14% 11%;
-    --popover-foreground: 0 0% 95%;
+    --fiq-accent: var(--fiq-accent-light);
+    --fiq-scrollbar-thumb: var(--fiq-scrollbar-thumb-light);
+    --fiq-scrollbar-track: var(--fiq-scrollbar-track-light);
 
-    --primary: 154 100% 50%;
-    --primary-foreground: 228 14% 7%;
-
-    --secondary: 230 10% 18%;
-    --secondary-foreground: 0 0% 90%;
-
-    --muted: 230 10% 15%;
-    --muted-foreground: 230 5% 57%;
-
-    --accent: 154 100% 50%;
-    --accent-foreground: 228 14% 7%;
-
-    --destructive: 0 72% 51%;
+    /* App / Sonner Tailwind tokens (light default) */
+    --background: 214 24% 95%;
+    --foreground: 215 38% 10%;
+    --card: 0 0% 100%;
+    --card-foreground: 215 38% 10%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 215 38% 10%;
+    --primary: 161 94% 24%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 214 20% 90%;
+    --secondary-foreground: 215 28% 20%;
+    --muted: 214 20% 92%;
+    --muted-foreground: 215 22% 35%;
+    --accent: 161 94% 24%;
+    --accent-foreground: 0 0% 100%;
+    --destructive: 0 72% 45%;
     --destructive-foreground: 0 0% 98%;
+    --border: 215 16% 84%;
+    --input: 215 16% 84%;
+    --ring: 161 94% 24%;
 
-    --border: 230 10% 18%;
-    --input: 230 10% 18%;
-    --ring: 154 100% 50%;
-
-    --radius: 0.625rem;
-    --radius-sm: calc(0.625rem - 4px);
-    --radius-lg: calc(0.625rem + 4px);
+    --radius: 0.75rem;
+    --radius-sm: calc(0.75rem - 4px);
+    --radius-lg: calc(0.75rem + 4px);
     --radius-full: 9999px;
 
     --spacing-xs: 4px;
@@ -45,74 +71,129 @@
     --spacing-2xl: 48px;
     --spacing-3xl: 64px;
 
-    --shadow-sm: 0 1px 3px 0 rgb(0 0 0 / 0.15), 0 1px 2px -1px rgb(0 0 0 / 0.15);
-    --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.2), 0 2px 4px -2px rgb(0 0 0 / 0.15);
-    --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.25), 0 4px 6px -4px rgb(0 0 0 / 0.15);
+    --shadow-sm: 0 1px 3px 0 rgb(0 0 0 / 0.08), 0 1px 2px -1px rgb(0 0 0 / 0.06);
+    --shadow-md: 0 4px 8px -2px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.06);
+    --shadow-lg: 0 12px 24px -4px rgb(0 0 0 / 0.14), 0 4px 8px -4px rgb(0 0 0 / 0.08);
 
     --duration-fast: 150ms;
     --duration-normal: 250ms;
     --duration-slow: 350ms;
 
-    --chart-1: 154 100% 50%;
-    --chart-2: 199 89% 48%;
-    --chart-3: 30 80% 55%;
-    --chart-4: 280 65% 60%;
-    --chart-5: 340 75% 55%;
+    --chart-1: 161 94% 24%;
+    --chart-2: 199 89% 42%;
+    --chart-3: 32 90% 48%;
+    --chart-4: 270 65% 54%;
+    --chart-5: 346 75% 48%;
+
+    @media (prefers-color-scheme: dark) {
+      --fiq-accent: var(--fiq-accent-dark);
+      --fiq-scrollbar-thumb: var(--fiq-scrollbar-thumb-dark);
+      --fiq-scrollbar-track: var(--fiq-scrollbar-track-dark);
+      --background: 216 28% 11%;
+      --foreground: 210 20% 96%;
+      --card: 216 24% 15%;
+      --card-foreground: 210 20% 96%;
+      --popover: 216 24% 15%;
+      --popover-foreground: 210 20% 96%;
+      --primary: 158 64% 52%;
+      --primary-foreground: 216 32% 8%;
+      --secondary: 215 20% 22%;
+      --secondary-foreground: 210 20% 92%;
+      --muted: 215 20% 19%;
+      --muted-foreground: 215 16% 64%;
+      --accent: 158 64% 52%;
+      --accent-foreground: 216 32% 8%;
+      --destructive: 0 72% 55%;
+      --destructive-foreground: 0 0% 98%;
+      --border: 215 18% 24%;
+      --input: 215 18% 24%;
+      --ring: 158 64% 52%;
+    }
+
+    @supports (color: light-dark(white, black)) {
+      --fiq-accent: light-dark(var(--fiq-accent-light), var(--fiq-accent-dark));
+      --fiq-scrollbar-thumb: light-dark(var(--fiq-scrollbar-thumb-light), var(--fiq-scrollbar-thumb-dark));
+      --fiq-scrollbar-track: light-dark(var(--fiq-scrollbar-track-light), var(--fiq-scrollbar-track-dark));
+    }
+
+    accent-color: var(--fiq-accent);
+    scrollbar-color: var(--fiq-scrollbar-thumb) var(--fiq-scrollbar-track);
+    scrollbar-width: thin;
   }
 
-  .dark {
-    --background: 228 14% 7%;
-    --foreground: 0 0% 95%;
-
-    --card: 230 14% 11%;
-    --card-foreground: 0 0% 95%;
-
-    --popover: 230 14% 11%;
-    --popover-foreground: 0 0% 95%;
-
-    --primary: 154 100% 50%;
-    --primary-foreground: 228 14% 7%;
-
-    --secondary: 230 10% 18%;
-    --secondary-foreground: 0 0% 90%;
-
-    --muted: 230 10% 15%;
-    --muted-foreground: 230 5% 57%;
-
-    --accent: 154 100% 50%;
-    --accent-foreground: 228 14% 7%;
-
-    --destructive: 0 62.8% 30.6%;
+  :root:has(> head > meta[name="color-scheme"][content="dark"]) {
+    color-scheme: dark;
+    --background: 216 28% 11%;
+    --foreground: 210 20% 96%;
+    --card: 216 24% 15%;
+    --card-foreground: 210 20% 96%;
+    --popover: 216 24% 15%;
+    --popover-foreground: 210 20% 96%;
+    --primary: 158 64% 52%;
+    --primary-foreground: 216 32% 8%;
+    --secondary: 215 20% 22%;
+    --secondary-foreground: 210 20% 92%;
+    --muted: 215 20% 19%;
+    --muted-foreground: 215 16% 64%;
+    --accent: 158 64% 52%;
+    --accent-foreground: 216 32% 8%;
+    --destructive: 0 72% 55%;
     --destructive-foreground: 0 0% 98%;
-
-    --border: 230 10% 18%;
-    --input: 230 10% 18%;
-    --ring: 154 100% 50%;
-
-    --shadow-sm: 0 1px 3px 0 rgb(0 0 0 / 0.15), 0 1px 2px -1px rgb(0 0 0 / 0.15);
-    --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.2), 0 2px 4px -2px rgb(0 0 0 / 0.15);
-    --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.25), 0 4px 6px -4px rgb(0 0 0 / 0.15);
-
-    --chart-1: 154 100% 50%;
-    --chart-2: 199 89% 48%;
-    --chart-3: 30 80% 55%;
-    --chart-4: 280 65% 60%;
-    --chart-5: 340 75% 55%;
+    --border: 215 18% 24%;
+    --input: 215 18% 24%;
+    --ring: 158 64% 52%;
   }
-}
 
-@layer base {
+  :root:has(> head > meta[name="color-scheme"][content="light"]) {
+    color-scheme: light;
+    --background: 214 24% 95%;
+    --foreground: 215 38% 10%;
+    --card: 0 0% 100%;
+    --card-foreground: 215 38% 10%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 215 38% 10%;
+    --primary: 161 94% 24%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 214 20% 90%;
+    --secondary-foreground: 215 28% 20%;
+    --muted: 214 20% 92%;
+    --muted-foreground: 215 22% 35%;
+    --accent: 161 94% 24%;
+    --accent-foreground: 0 0% 100%;
+    --destructive: 0 72% 45%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 215 16% 84%;
+    --input: 215 16% 84%;
+    --ring: 161 94% 24%;
+  }
+
+  /* Legacy WebKit/Blink scrollbar fallback guarded by @supports */
+  @supports not (scrollbar-color: auto) {
+    :root {
+      scrollbar-width: auto;
+    }
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: var(--fiq-scrollbar-track);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: var(--fiq-scrollbar-thumb);
+      border-radius: 9999px;
+    }
+  }
+
   html {
-    scroll-behavior: smooth;
-  }
-
-  * {
-    border-color: hsl(var(--border));
+    @media (prefers-reduced-motion: no-preference) {
+      scroll-behavior: smooth;
+    }
   }
 
   body {
-    background-color: hsl(var(--background));
-    color: hsl(var(--foreground));
+    background-color: var(--color-background-body, hsl(var(--background)));
+    color: var(--color-text-primary, hsl(var(--foreground)));
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
@@ -120,31 +201,330 @@
   }
 
   ::selection {
-    background-color: hsl(var(--primary) / 0.2);
-    color: hsl(var(--primary));
+    background-color: var(--color-accent-muted, hsl(var(--primary) / 0.2));
+    color: var(--color-text-primary, hsl(var(--foreground)));
   }
 
-  ::-webkit-scrollbar { width: 6px; height: 6px; }
-  ::-webkit-scrollbar-track { background-color: transparent; }
-  ::-webkit-scrollbar-thumb { background-color: hsl(var(--border)); border-radius: 9999px; }
-  ::-webkit-scrollbar-thumb:hover { background-color: hsl(var(--muted-foreground) / 0.5); }
+  :where(a:any-link, button, [tabindex="0"]):focus-visible {
+    outline: 2px solid var(--focus-outline-color, var(--fiq-accent));
+    outline-offset: 2px;
+  }
 }
 
-@layer utilities {
-  .scrollbar-none::-webkit-scrollbar { display: none; }
-  .scrollbar-none { -ms-overflow-style: none; scrollbar-width: none; }
-
-  .hero-gradient {
-    background:
-      radial-gradient(ellipse 60% 50% at 50% -10%, hsl(154 100% 50% / 0.08), transparent),
-      radial-gradient(ellipse 40% 40% at 80% 0%, hsl(199 89% 48% / 0.06), transparent),
-      radial-gradient(ellipse 40% 30% at 20% 10%, hsl(154 100% 50% / 0.04), transparent);
+@layer components {
+  /* Visually hidden utility (accessible to screen readers; visible on focus for skip links) */
+  .visually-hidden:where(:not(:focus-within, :active)) {
+    position: absolute !important;
+    clip-path: inset(50%) !important;
+    overflow: hidden !important;
+    width: 1px !important;
+    height: 1px !important;
+    margin: -1px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    white-space: nowrap !important;
   }
 
-  .pitch-lines {
+  /* Hero backdrop using subtle pitch geometry that adapts to light & dark modes */
+  .fiq-hero-backdrop {
     background-image:
-      linear-gradient(hsl(154 100% 50% / 0.03) 1px, transparent 1px),
-      linear-gradient(90deg, hsl(154 100% 50% / 0.03) 1px, transparent 1px);
-    background-size: 40px 40px;
+      radial-gradient(ellipse 65% 60% at 50% -15%, color-mix(in srgb, var(--color-accent, #047857) 14%, transparent), transparent),
+      linear-gradient(color-mix(in srgb, var(--color-border, #64748b) 35%, transparent) 1px, transparent 1px),
+      linear-gradient(90deg, color-mix(in srgb, var(--color-border, #64748b) 35%, transparent) 1px, transparent 1px);
+    background-size: 100% 100%, 44px 44px, 44px 44px;
+  }
+
+  /* Single-row horizontally scrollable strip with scroll-driven edge fade masks
+     (Modern Web Guidance: tabs) */
+  .fiq-tab-scroller {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: var(--spacing-2, 0.5rem);
+    scroll-snap-type: inline proximity;
+    scroll-padding-inline: 2.5rem;
+    scrollbar-width: none;
+    --fade-size: 2.5rem;
+    --fade-dir: right;
+    --fade-start-pos: 0;
+    --fade-end-pos: 100%;
+    mask:
+      linear-gradient(black, black) no-clip subtract,
+      linear-gradient(to var(--fade-dir), black, transparent) var(--fade-start-pos) 0 / var(--fade-start) 100% no-repeat no-clip,
+      linear-gradient(to var(--fade-dir), transparent, black) var(--fade-end-pos) 0 / var(--fade-end) 100% no-repeat no-clip;
+    animation: fiq-reveal-fade-start linear both, fiq-hide-fade-end linear both;
+    animation-timeline: scroll(self inline);
+    animation-range: 0 var(--fade-size), calc(100% - var(--fade-size)) 100%;
+
+    &:dir(rtl) {
+      --fade-dir: left;
+      --fade-start-pos: 100%;
+      --fade-end-pos: 0;
+    }
+
+    & > * {
+      flex: none;
+      scroll-snap-align: start;
+    }
+  }
+
+  @supports not (animation-timeline: scroll()) {
+    .fiq-tab-scroller {
+      animation: none;
+      transition: --fade-start 0.2s, --fade-end 0.2s;
+    }
+    .fiq-tab-scroller.more-start {
+      --fade-start: var(--fade-size);
+    }
+    .fiq-tab-scroller.more-end {
+      --fade-end: var(--fade-size);
+    }
+  }
+
+  @keyframes fiq-reveal-fade-start {
+    to {
+      --fade-start: var(--fade-size);
+    }
+  }
+
+  @keyframes fiq-hide-fade-end {
+    from {
+      --fade-end: var(--fade-size);
+    }
+  }
+
+  /* Active league pill non-color selection indicator (WCAG 1.4.1) — uses pseudo-element border
+     so dimensions never shift on selection */
+  .fiq-league-btn {
+    position: relative;
+    min-block-size: 2.5rem;
+  }
+
+  .fiq-league-btn[aria-pressed="true"]::after {
+    content: "";
+    position: absolute;
+    inset: auto 0.75rem 0;
+    border-block-end: 3px solid var(--color-accent, var(--fiq-accent));
+    border-radius: 9999px;
+  }
+
+  @media (pointer: coarse) {
+    .fiq-league-btn {
+      min-block-size: 2.75rem;
+    }
+  }
+
+  /* Responsive Standings Table (Modern Web Guidance: responsive-table) */
+  .fiq-table-wrapper {
+    overflow: auto;
+    max-inline-size: 100%;
+    max-block-size: min(680px, 78dvh);
+    container-type: inline-size;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-container, 0.75rem);
+    background-color: var(--color-background-surface);
+    scrollbar-color: var(--fiq-scrollbar-thumb) var(--fiq-scrollbar-track);
+    scrollbar-width: thin;
+  }
+
+  .fiq-standings-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 0.875rem;
+    --label-rank: "#";
+    --label-played: "Played";
+    --label-win: "Won";
+    --label-draw: "Drawn";
+    --label-lose: "Lost";
+    --label-gf: "GF";
+    --label-ga: "GA";
+    --label-gd: "GD";
+    --label-pts: "Points";
+    --label-form: "Form";
+  }
+
+  .fiq-standings-table thead {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 2;
+    background-color: var(--color-background-surface);
+  }
+
+  .fiq-standings-table thead th {
+    padding: 0.75rem 0.625rem;
+    border-block-end: 1px solid var(--color-border);
+    background-color: var(--color-background-wash, var(--color-background-surface));
+    color: var(--color-text-secondary);
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  .fiq-standings-table thead th.fiq-col-start {
+    text-align: start;
+  }
+
+  .fiq-standings-table tbody tr {
+    transition: background-color 150ms ease;
+  }
+
+  .fiq-standings-table tbody tr:hover {
+    background-color: var(--color-background-wash, color-mix(in srgb, var(--color-accent) 6%, transparent));
+  }
+
+  .fiq-standings-table tbody th,
+  .fiq-standings-table tbody td {
+    padding: 0.625rem;
+    border-block-end: 1px solid var(--color-border);
+    vertical-align: middle;
+  }
+
+  .fiq-standings-table tbody th[scope="row"] {
+    position: sticky;
+    inset-inline-start: 0;
+    z-index: 1;
+    background-color: var(--color-background-surface);
+    font-weight: 500;
+    text-align: start;
+    white-space: nowrap;
+  }
+
+  .fiq-standings-table tbody tr:hover th[scope="row"] {
+    background-color: var(--color-background-wash, var(--color-background-surface));
+  }
+
+  .fiq-standings-table tbody tr[data-zone="cl"] td:first-child {
+    box-shadow: inset 3px 0 0 0 var(--color-accent);
+  }
+
+  .fiq-standings-table tbody tr[data-zone="relegation"] td:first-child {
+    box-shadow: inset 3px 0 0 0 var(--color-error);
+  }
+
+  @container (width < 560px) {
+    .fiq-standings-table,
+    .fiq-standings-table tbody,
+    .fiq-standings-table tr,
+    .fiq-standings-table th,
+    .fiq-standings-table td {
+      display: block;
+    }
+
+    .fiq-standings-table thead {
+      display: none;
+    }
+
+    .fiq-standings-table tbody {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      padding: 0.75rem;
+    }
+
+    .fiq-standings-table tbody tr {
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-element, 0.75rem);
+      overflow: hidden;
+      background-color: var(--color-background-card, var(--color-background-surface));
+    }
+
+    .fiq-standings-table tbody tr[data-zone="cl"] {
+      border-inline-start: 3px solid var(--color-accent);
+    }
+
+    .fiq-standings-table tbody tr[data-zone="relegation"] {
+      border-inline-start: 3px solid var(--color-error);
+    }
+
+    .fiq-standings-table tbody tr[data-zone="cl"] td:first-child,
+    .fiq-standings-table tbody tr[data-zone="relegation"] td:first-child {
+      box-shadow: none;
+    }
+
+    .fiq-standings-table tbody th[scope="row"] {
+      position: sticky;
+      inset-block-start: 0;
+      inset-inline-start: auto;
+      z-index: 2;
+      background-color: var(--color-background-wash, var(--color-background-surface));
+      border-block-end: 1px solid var(--color-border);
+      padding: 0.625rem 0.75rem;
+    }
+
+    .fiq-standings-table tbody td {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.375rem 0.75rem;
+      border-block-end: 1px solid color-mix(in srgb, var(--color-border) 50%, transparent);
+      text-align: end;
+    }
+
+    .fiq-standings-table tbody td:last-child {
+      border-block-end: none;
+    }
+
+    .fiq-standings-table tbody td::before {
+      color: var(--color-text-secondary);
+      font-size: 0.75rem;
+      font-weight: 500;
+    }
+
+    .fiq-standings-table tbody td[data-col="rank"]::before { content: var(--label-rank) ": "; }
+    .fiq-standings-table tbody td[data-col="played"]::before { content: var(--label-played) ": "; }
+    .fiq-standings-table tbody td[data-col="win"]::before { content: var(--label-win) ": "; }
+    .fiq-standings-table tbody td[data-col="draw"]::before { content: var(--label-draw) ": "; }
+    .fiq-standings-table tbody td[data-col="lose"]::before { content: var(--label-lose) ": "; }
+    .fiq-standings-table tbody td[data-col="gf"]::before { content: var(--label-gf) ": "; }
+    .fiq-standings-table tbody td[data-col="ga"]::before { content: var(--label-ga) ": "; }
+    .fiq-standings-table tbody td[data-col="gd"]::before { content: var(--label-gd) ": "; }
+    .fiq-standings-table tbody td[data-col="pts"]::before { content: var(--label-pts) ": "; }
+    .fiq-standings-table tbody td[data-col="form"]::before { content: var(--label-form) ": "; }
+  }
+
+  /* Container-aware cards (Modern Web Guidance: card) */
+  .fiq-card {
+    container-type: inline-size;
+  }
+
+  /* Symmetric 3-track match row so the center score / vs divider aligns on an exact centerline */
+  .fiq-match-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    gap: var(--spacing-3, 0.75rem);
+    width: 100%;
+  }
+
+  .fiq-match-row > :nth-child(2) {
+    justify-self: center;
+  }
+
+  /* Below-the-fold rendering deferral (Modern Web Guidance: defer-rendering-heavy-content)
+     Applied ONLY to items below the initial viewport fold. */
+  .fiq-deferred-card {
+    content-visibility: auto;
+    contain-intrinsic-size: auto none auto 280px;
+  }
+
+  /* Reduced-motion-safe compositor entrance (Modern Web Guidance: motion)
+     Static by default; opt in to motion only under prefers-reduced-motion: no-preference. */
+  .fiq-fade-in {
+    @media (prefers-reduced-motion: no-preference) {
+      animation: fiq-enter 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+  }
+
+  @keyframes fiq-enter {
+    from {
+      opacity: 0;
+      translate: 0 8px;
+    }
+    to {
+      opacity: 1;
+      translate: 0 0;
+    }
   }
 }

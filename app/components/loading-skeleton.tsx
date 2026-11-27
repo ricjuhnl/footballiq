@@ -1,33 +1,40 @@
 'use client';
 
+import { VStack, HStack } from '@astryxdesign/core/Stack';
+import { Grid } from '@astryxdesign/core/Grid';
+import { Card } from '@astryxdesign/core/Card';
+import { Skeleton } from '@astryxdesign/core/Skeleton';
+
 export function TableSkeleton({ rows = 8 }: { rows?: number }) {
   return (
-    <div className="space-y-2 animate-pulse">
-      <div className="h-10 rounded-lg bg-secondary/50" />
+    <VStack gap={2} aria-hidden="true">
+      <Skeleton height={40} radius={2} index={0} />
       {Array.from({ length: rows }).map((_, i) => (
-        <div key={i} className="h-12 rounded-lg bg-secondary/30" />
+        <Skeleton key={i} height={48} radius={2} index={i + 1} />
       ))}
-    </div>
+    </VStack>
   );
 }
 
 export function CardSkeleton({ count = 4 }: { count?: number }) {
   return (
-    <div className="grid gap-4 sm:grid-cols-2">
+    <Grid gap={4} columns={{ minWidth: 320, max: 2, repeat: 'fit' }} aria-hidden="true">
       {Array.from({ length: count }).map((_, i) => (
-        <div key={i} className="animate-pulse rounded-xl bg-card p-4 space-y-3">
-          <div className="flex justify-between">
-            <div className="h-4 w-24 rounded bg-secondary/50" />
-            <div className="h-4 w-16 rounded bg-secondary/50" />
-          </div>
-          <div className="flex items-center justify-between">
-            <div className="h-8 w-28 rounded bg-secondary/50" />
-            <div className="h-10 w-16 rounded bg-secondary/50" />
-            <div className="h-8 w-28 rounded bg-secondary/50" />
-          </div>
-          <div className="h-3 w-full rounded bg-secondary/30" />
-        </div>
+        <Card key={i}>
+          <VStack gap={3}>
+            <HStack justify="between" align="center">
+              <Skeleton width={110} height={16} radius={1} index={i} />
+              <Skeleton width={64} height={20} radius={2} index={i} />
+            </HStack>
+            <HStack justify="between" align="center" gap={3}>
+              <Skeleton width="35%" height={28} radius={1} index={i} />
+              <Skeleton width={64} height={36} radius={2} index={i} />
+              <Skeleton width="35%" height={28} radius={1} index={i} />
+            </HStack>
+            <Skeleton height={12} radius={1} index={i} />
+          </VStack>
+        </Card>
       ))}
-    </div>
+    </Grid>
   );
 }
